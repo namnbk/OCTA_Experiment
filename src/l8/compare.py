@@ -2,7 +2,7 @@
 import csv
 import numpy as np
 from scipy.ndimage import uniform_filter1d, gaussian_filter1d
-from reconstruct import OUT, CACHE, Z0
+from .reconstruct import OUT, CACHE, Z0
 
 METHODS = {
     "SV": "Amplitude SV", "ISV": "Intensity SV", "NSV": "Normalized SV",

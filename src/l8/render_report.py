@@ -2,7 +2,7 @@
 from base64 import b64encode
 from html.parser import HTMLParser
 from markdown_it import MarkdownIt
-from reconstruct import ROOT, OUT
+from .reconstruct import ROOT, OUT
 
 style = """
 body{margin:3rem auto;max-width:940px;padding:0 5%;font:17px/1.55 system-ui;color:#193246}

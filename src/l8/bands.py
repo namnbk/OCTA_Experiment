@@ -2,8 +2,8 @@
 import numpy as np
 from scipy import fft
 from scipy.ndimage import uniform_filter1d, gaussian_filter1d
-from compare import SETS, unit, summarize, write_csv, FLOOR
-from reconstruct import N, RAW, Z0, Z1, OUT, interpolation_matrix
+from .compare import SETS, unit, summarize, write_csv, FLOOR
+from .reconstruct import N, RAW, Z0, Z1, OUT, interpolation_matrix
 
 
 def band_scores(s):

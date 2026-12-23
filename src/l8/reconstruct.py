@@ -10,7 +10,7 @@ import scipy
 from scipy import fft
 from scipy.sparse import csr_matrix
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[2]
 RAW = ROOT / "dataset/L8.raw"
 META = ROOT / "dataset/L8_metadata.txt"
 CAL = ROOT / "850nmCalibrationCurve_0904.xlsx"

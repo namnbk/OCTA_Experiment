@@ -1,7 +1,7 @@
 """Post hoc sensitivity analyses. All metrics use unscaled maps."""
 import numpy as np
 from scipy.ndimage import uniform_filter1d, gaussian_filter1d
-from compare import OUT, CACHE, unit, project, write_csv, repeatability, contrast
+from .compare import OUT, CACHE, unit, project, write_csv, repeatability, contrast
 
 reg = np.load(OUT / "regions.npz")
 data = np.load(CACHE / "complex.npy", mmap_mode="r")

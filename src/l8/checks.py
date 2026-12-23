@@ -1,9 +1,9 @@
 """Run synthetic controls and verify outputs against L8's reconstructed data."""
 import csv
 import numpy as np
-from compare import estimate, repeatability, METHODS, OUT, CACHE
-from reconstruct import calibration, interpolation_matrix, N
-from bands import band_scores
+from .compare import estimate, repeatability, METHODS, OUT, CACHE
+from .reconstruct import calibration, interpolation_matrix, N
+from .bands import band_scores
 
 
 def check():

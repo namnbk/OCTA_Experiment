@@ -1,20 +1,27 @@
-# L8 OCT angiography
+# OCT angiography experiments
+
+- [src/l8/](src/l8/) contains the L8 reconstruction, algorithm comparison, checks and report generation.
+- [src/l2/](src/l2/) processes the 40 GiB acquisition in batches using the L8 calibration and methods. See [L2 images and run instructions](results/L2/README.md).
+
+Run the modules from the repository root. Data, caches and outputs remain in `dataset/`, `work/` and `results/`. L2 reads its raw file from the external drive.
+
+## L8 results
 
 Open [the illustrated report](REPORT.md) or the self-contained [HTML version](L8_report.html). The full-band comparison is in [results/comparison.png](results/comparison.png). The first row preserves native sampling and the second is smoothed for viewing.
 
-## Reproduce from this directory
+## Reproduce L8
 
 Use Python 3.14 (tested on 3.14.6) with the supplied `dataset/L8.raw`, `dataset/L8_metadata.txt` and `850nmCalibrationCurve_0904.xlsx` in their original locations. The scripts read the source files and replace their own derived outputs on rerun. Allow at least 400 MiB for generated files and several GiB of available RAM.
 
 ```powershell
 python -m pip install -r requirements.txt
-python reconstruct.py
-python compare.py
-python bands.py
-python supplement.py
-python checks.py
-python figures.py
-python render_report.py
+python -m src.l8.reconstruct
+python -m src.l8.compare
+python -m src.l8.bands
+python -m src.l8.supplement
+python -m src.l8.checks
+python -m src.l8.figures
+python -m src.l8.render_report
 ```
 
 - `reconstruct.py` checks dimensions, records SHA-256 hashes, and writes `work/complex.npy` in [y, repeat, x, depth] order. Depth index 0 corresponds to FFT bin 130. The cache is about 300 MiB and excluded from Git.
