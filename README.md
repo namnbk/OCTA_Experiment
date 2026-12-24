@@ -1,32 +1,63 @@
 # OCT angiography experiments
 
-- [src/l8/](src/l8/) contains the L8 reconstruction, algorithm comparison, checks and report generation.
-- [src/l2/](src/l2/) processes the 40 GiB acquisition in batches using the L8 calibration and methods. See [L2 images and run instructions](results/L2/README.md).
+- [L2 report](L2_REPORT.md) and [L2 images](results/L2/README.md) compare speckle variance (SV) with phase-stabilized normalized complex SD (NCV).
+- [L8 report](REPORT.md) covers the extended method comparison. The [comparison figure](results/comparison.png) shows native sampling above and smoothed display copies below.
 
-Run the modules from the repository root. Data, caches and outputs remain in `dataset/`, `work/` and `results/`. L2 reads its raw file from the external drive.
+## Run the same two methods on a scan
 
-## L8 results
-
-Open [the illustrated report](REPORT.md) or the self-contained [HTML version](L8_report.html). The full-band comparison is in [results/comparison.png](results/comparison.png). The first row preserves native sampling and the second is smoothed for viewing.
-
-## Reproduce L8
-
-Use Python 3.14 (tested on 3.14.6) with the supplied `dataset/L8.raw`, `dataset/L8_metadata.txt` and `850nmCalibrationCurve_0904.xlsx` in their original locations. The scripts read the source files and replace their own derived outputs on rerun. Allow at least 400 MiB for generated files and several GiB of available RAM.
+Use Python 3.14 and run these commands from the repository root. The two-method pipeline needs `requirements.txt`, `src/__init__.py` and [src/shared/](src/shared/) including the calibration workbook. Supply the raw scan separately. Install dependencies once.
 
 ```powershell
 python -m pip install -r requirements.txt
+```
+
+Choose the preset matching your acquisition. For L2, change the example path to your copy of the 40 GiB file. L8 defaults to `dataset/L8.raw`.
+
+```powershell
+$env:OCTA_L2_RAW = 'D:\data\L2.raw'
+python -m src.shared.pipeline L2
+python -m src.shared.checks L2
+```
+
+```powershell
+python -m src.shared.pipeline L8
+python -m src.shared.checks L8
+```
+
+These commands write `results/L2/` or `results/L8/`. Each contains `projections.npz`, native float32 TIFFs, contrast-scaled PNGs, a side-by-side comparison and `display.json`. Temporary files go to `work/`. Reusing a name replaces that run's outputs. The L8 two-method run leaves the original extended study in `results/` intact.
+
+### New acquisitions
+
+Use a new name and pass the same acquisition settings to both commands. This PowerShell example assumes 320 positions, five repeats, 640 A-scans, 2,048 detector samples and a selected depth range of bins 30–599. Replace those values for your scan.
+
+```powershell
+$scan = 'Eye03', '--raw', 'D:\data\Eye03.raw', '--shape', '320', '5', '640', '2048', '--depth', '30', '600', '--bin-x', '2'
+python -m src.shared.pipeline @scan
+python -m src.shared.checks @scan
+```
+
+- The raw layout is headerless little-endian unsigned 16-bit [slow position, repeated B-scan, fast A-scan, detector sample]. At least two repeats must be contiguous at each position.
+- `--depth START STOP` uses zero-based FFT bins with an exclusive stop. `--bin-x` averages adjacent columns for display and must divide the fast-axis width. It defaults to 1 for new scans.
+- The supplied `src/shared/850nmCalibrationCurve_0904.xlsx` applies to the original spectrometer. For another calibration, pass `--calibration path.xlsx` to both commands. The first row of sheet 1 must contain one increasing numeric value per detector sample.
+- `--workers` controls processing concurrency. The default is eight. Use a smaller value on memory-limited systems.
+- Shared validation runs synthetic calibration and phase controls, checks exported pixels and peak depths, and compares samples at the first, middle and last positions with the reference algorithms.
+
+For the separate L2 stages, see the [L2 instructions](results/L2/README.md). To redraw existing L2 projections without reading the raw data, run `python -m src.l2.render`.
+
+## Reproduce the extended L8 study
+
+Keep `src/l8/` in addition to the shared files, `dataset/L8.raw` and `dataset/L8_metadata.txt`. The study needs about 400 MiB of generated files and several GiB of available RAM.
+
+```powershell
 python -m src.l8.reconstruct
 python -m src.l8.compare
 python -m src.l8.bands
 python -m src.l8.supplement
-python -m src.l8.checks
+python -m src.shared.checks L8 --study
 python -m src.l8.figures
-python -m src.l8.render_report
 ```
 
-- `reconstruct.py` checks dimensions, records SHA-256 hashes, and writes `work/complex.npy` in [y, repeat, x, depth] order. Depth index 0 corresponds to FFT bin 130. The cache is about 300 MiB and excluded from Git.
-- `compare.py` generates the principal maps, split comparisons and parameter sensitivity. `bands.py` rereads the spectra for the three-band comparison. `supplement.py` checks row variation, projection choices and reduced repeat counts.
-- `checks.py` tests a synthetic calibrated reflector, common phase, local phase-only motion, the amplitude ablation, and consistency of real projections and repeat metrics. `figures.py` generates the PNGs. `render_report.py` embeds them in the HTML. The narrative and rounded table in REPORT.md describe L8 and are fixed, so update them if changing data or settings.
+The `--study` option checks the cached complex volume, all nine full-band methods, magnitude-only control, band implementation and split-repeat metrics. The numerical results in the Markdown reports describe the original acquisitions and must be reviewed if the inputs change.
 
 ## Data products in results/
 

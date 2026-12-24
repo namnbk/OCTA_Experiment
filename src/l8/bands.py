@@ -1,9 +1,12 @@
 """Three Gaussian spectral bands, matched amplitude / complex variance."""
 import numpy as np
 from scipy import fft
-from scipy.ndimage import uniform_filter1d, gaussian_filter1d
-from .compare import SETS, unit, summarize, write_csv, FLOOR
-from .reconstruct import N, RAW, Z0, Z1, OUT, interpolation_matrix
+from scipy.ndimage import uniform_filter1d
+from ..shared.octa import bulk_phase, FLOOR
+from ..shared.paths import OUT
+from ..shared.reconstruction import N, interpolation_matrix
+from .compare import SETS, summarize, write_csv
+from .reconstruct import RAW, Z0, Z1
 
 
 def band_scores(s):
@@ -12,7 +15,7 @@ def band_scores(s):
     a = abs(s)
     denom = pool((a*a).mean(1)) + FLOOR**2
     cross = (s[:, 1:]*s[:, :-1].conj()).sum(-1)
-    h = unit(gaussian_filter1d(unit(cross), 7, axis=-1))
+    h = bulk_phase(cross)
     c = s.copy()
     c[:, 1:] *= np.cumprod(h.conj(), axis=1)[..., None]
     return np.stack([np.sqrt(pool(v.var(1)).clip(0)/denom) for v in (a, c)])

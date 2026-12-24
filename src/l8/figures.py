@@ -6,7 +6,8 @@ from matplotlib import pyplot as plt
 from matplotlib.patches import Rectangle
 from PIL import Image
 from scipy.ndimage import gaussian_filter
-from .compare import OUT, METHODS, write_csv
+from ..shared.paths import OUT
+from .compare import METHODS, write_csv
 
 plt.rcParams.update({"font.size": 10, "text.color": "#142d40", "axes.titleweight": "bold",
                      "axes.titlelocation": "left", "axes.spines.top": False,

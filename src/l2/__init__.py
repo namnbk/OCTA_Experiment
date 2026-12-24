@@ -1,1 +1,1 @@
-"""Batched L2 processing with the L8 calibration and OCTA methods."""
+"""Batched L2 processing with shared calibration and OCTA methods."""

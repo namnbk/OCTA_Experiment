@@ -1,52 +1,18 @@
 """L8 spectral-domain OCT. All FFT amplitudes are unscaled detector-count sums."""
-from pathlib import Path
-from xml.etree import ElementTree
-from zipfile import ZipFile
 import hashlib
 import json
 import platform
+
 import numpy as np
 import scipy
 from scipy import fft
-from scipy.sparse import csr_matrix
 
-ROOT = Path(__file__).resolve().parents[2]
+from ..shared.paths import ROOT, CAL, OUT, CACHE
+from ..shared.reconstruction import N, calibration, interpolation_matrix, transform
+
 RAW = ROOT / "dataset/L8.raw"
 META = ROOT / "dataset/L8_metadata.txt"
-CAL = ROOT / "850nmCalibrationCurve_0904.xlsx"
-OUT = ROOT / "results"
-CACHE = ROOT / "work"
 Z0, Z1 = 130, 370
-N = 2048
-
-
-def calibration():
-    # This workbook stores numeric cells directly in sheet1. No Excel execution.
-    with ZipFile(CAL) as book:
-        sheet = ElementTree.fromstring(book.read("xl/worksheets/sheet1.xml"))
-    row = sheet.find(".//{*}row[@r='1']")
-    phase = np.array([float(c.find("{*}v").text) for c in row.findall("{*}c")])
-    if phase.shape != (N,) or not np.all(np.diff(phase) > 0):
-        raise ValueError("Expected 2048 increasing numeric calibration values")
-    pixels = np.arange(N)
-    uniform = np.linspace(phase[0], phase[-1], N)
-    octsharp = np.polynomial.Polynomial.fit(phase, pixels + 1, 3)(uniform) - 1
-    return np.interp(uniform, phase, pixels), octsharp
-
-
-def interpolation_matrix(m):
-    """Catmull-Rom cubic weights. Clamp neighbors at detector boundaries."""
-    i = m.astype(int)
-    d = m - i
-    weights = np.array([-d*(1-d)**2/2, 1-2.5*d**2+1.5*d**3,
-                        d*(1+4*d-3*d**2)/2, -(1-d)*d**2/2])
-    cols = np.clip(i[:, None] + np.arange(-1, 3), 0, N-1)
-    return csr_matrix((weights.T.ravel(), cols.ravel(), np.arange(N+1)*4),
-                      shape=(N, N), dtype=np.float32)
-
-
-def transform(lines, matrix):
-    return fft.rfft((matrix @ lines.T).T, workers=6)
 
 
 def concentration(z):

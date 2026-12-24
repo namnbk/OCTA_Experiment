@@ -1,5 +1,7 @@
 # L2 en face OCT angiography
 
+See the [L2 experiment report](../../L2_REPORT.md) for the comparison, file list and full instructions.
+
 ![Full-field amplitude speckle variance and phase-stabilized complex standard deviation](L2_comparison.png)
 
 | Method | 512 × 512 display | 2,048 × 512 native float32 |
@@ -11,8 +13,8 @@ The TIFFs contain the original projection values. The square PNGs average four n
 
 ## Processing
 
-- The 40 GiB source was read as [512 positions, 10 repeats, 2048 A-scans, 2048 detector samples] in little-endian unsigned 16-bit format. The input path is in [src/l2/background.py](../../src/l2/background.py). No precomputed angiograms enter the calculation.
-- Subtract the volume mean spectrum, invert the 850 nm calibration curve and use the L8 cubic resampling and FFT. Maximum projections span FFT bins 12–1011 inclusive to accommodate the curved eye and exclude near-DC bins.
+- The 40 GiB source was read as [512 positions, 10 repeats, 2048 A-scans, 2048 detector samples] in little-endian unsigned 16-bit format. The preset is in [src/shared/paths.py](../../src/shared/paths.py). No precomputed angiograms enter the calculation.
+- Subtract the volume mean spectrum and use the [shared calibration, cubic resampling and FFT](../../src/shared/reconstruction.py). Maximum projections span FFT bins 12–1011 inclusive to accommodate the curved eye and exclude near-DC bins.
 - SV takes the square root of the 11-bin axial mean of temporal amplitude variance. NCV uses temporal complex variance after compensating adjacent-repeat phase using the depth cross-product and a Gaussian across the fast axis (σ = 7). Before the square root, divide the pooled complex variance by pooled mean power plus 400². All ten repeats contribute. Both methods take the maximum after pooling. See [the L8 report](../../REPORT.md) for the mathematical details.
 - Full-depth projection can superimpose signals from different layers. Motion, reflections and attenuation can affect visibility. No vessel tracing or gap filling was applied.
 
@@ -20,13 +22,15 @@ The optional `projections.npz` contains both native maps, normalized amplitude S
 
 ## Reproduce
 
-Run these commands in the repository root with the dependencies in `requirements.txt`. The first two commands each read the source once. Temporary files go to `work/`.
+Run these commands from the repository root with Python 3.14, `src/shared/` and `src/__init__.py`. Set the path to your original acquisition. The pipeline reads the file twice. Temporary files go to `work/`.
 
 ```powershell
-python -m src.l2.background
-python -m src.l2.process
-python -m src.l2.render
-python -m src.l2.checks
+python -m pip install -r requirements.txt
+$env:OCTA_L2_RAW = 'D:\data\L2.raw'
+python -m src.shared.pipeline L2
+python -m src.shared.checks L2
 ```
 
-The check compares saved image pixels to the projections and verifies 128-column strips at y = 0, 256 and 511 against the original L8 method implementation.
+The check compares saved image pixels to the projections and verifies 128-column strips at y = 0, 256 and 511 against the [shared reference implementation](../../src/shared/octa.py).
+
+For separate stages, keep `src/l2/` and use `python -m src.l2.background`, `python -m src.l2.process` and `python -m src.l2.render` in order. To reproduce the images from saved projections without raw data, install the dependencies and run only `python -m src.l2.render`.

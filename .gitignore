@@ -1,3 +1,4 @@
 dataset
 work/
 __pycache__/
+.venv/
